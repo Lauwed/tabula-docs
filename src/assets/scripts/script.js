@@ -224,9 +224,15 @@ const appendFetchedEndpointData = (parentNode, uri, method, opts) => {
 						throw new Error(`${r.status}${detail ? ` — ${detail}` : ''}`);
 					});
 			}
-			return r.json();
+			return r.text().then((text) => {
+				if (text !== '') return JSON.parse(text);
+				parentNode.textContent = `${r.status} ${r.statusText}`;
+				return;
+			});
 		})
-		.then((data) => (parentNode.innerHTML = `<pre>${prettyPrintJson.toHtml(data)}</pre>`))
+		.then((data) => {
+			if (data !== undefined) parentNode.innerHTML = `<pre>${prettyPrintJson.toHtml(data)}</pre>`;
+		})
 		.catch((err) => {
 			const isNetwork = err instanceof TypeError;
 			renderFetchError(
