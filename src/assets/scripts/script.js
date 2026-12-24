@@ -269,7 +269,13 @@ const getQueryParameterId = (parameter) => {
 };
 
 const getUriParameterNode = (parameter) => {
-	const label = `${parameter.name} <span class="tag">${parameter.parameter}</span> <span class="tag">${parameter.type}</span>`;
+	const parameterSpan = document.createElement('span');
+	parameterSpan.className = 'tag';
+	parameterSpan.textContent = parameter.parameter;
+	const typeSpan = document.createElement('span');
+	typeSpan.className = 'tag';
+	typeSpan.textContent = parameter.type;
+	const label = [parameter.name, parameterSpan, typeSpan];
 	const inputOpts = {
 		type: INPUT_TYPE[parameter.type],
 		defaultValue: parameter.defaultValue,
@@ -281,7 +287,13 @@ const getUriParameterNode = (parameter) => {
 };
 
 const getQueryParameterNode = (parameter) => {
-	const label = `${parameter.label}${parameter.type !== 'select' ? `<span class="tag">${parameter.type}</span>` : ''}`;
+	const label = [parameter.label];
+	if (parameter.type != 'select') {
+		const span = document.createElement('span');
+		span.className = 'tag';
+		span.textContent = parameter.type;
+		label.push(span);
+	}
 	const inputOpts = {
 		type: INPUT_TYPE[parameter.type],
 		defaultValue: parameter.defaultValue,
@@ -525,12 +537,16 @@ const getEndpointNode = (endpoint) => {
 		fetchBody.classList.add('endpoint__body-value');
 		fetchContainer.appendChild(fetchBody);
 
-		const label = `Body <span class="tag">${multipart ? 'multipart/form-data' : 'application/json'}</span>`;
+		const span = document.createElement('span');
+		span.className = 'tag';
+		span.textContent = multipart ? 'multipart/form-data' : 'application/json';
+
+		const label = ['Body', span];
 
 		if (multipart && multipartFields && multipartFields.length > 0) {
 			const labelNode = document.createElement('p');
 			labelNode.classList.add('endpoint_body-value__title');
-			labelNode.innerHTML = label;
+			labelNode.append(...label);
 			fetchBody.appendChild(labelNode);
 
 			multipartFields.forEach((field) => {
@@ -582,10 +598,23 @@ const getEndpointNode = (endpoint) => {
 			multipartFields.forEach((field) => {
 				const li = document.createElement('li');
 				li.classList.add('endpoint__body__element');
-				li.innerHTML = `
-	  <code><pre>${field.name}</pre></code>
-	  <span class="tag">${field.type}</span>${field.required ? ' <span class="tag">required</span>' : ''}
-	  <span>${field.label}</span>`;
+				const code = document.createElement('code');
+				const pre = document.createElement('pre');
+				pre.textContent = field.name;
+				code.appendChild(pre);
+				const fieldTypeSpan = document.createElement('span');
+				fieldTypeSpan.className = 'tag';
+				fieldTypeSpan.textContent = field.type;
+				li.append(code, fieldTypeSpan);
+				if (field.required) {
+					const fieldRequiredSpan = document.createElement('span');
+					fieldRequiredSpan.className = 'tag';
+					fieldRequiredSpan.textContent = 'required';
+					li.append(fieldRequiredSpan);
+				}
+				const fieldLabel = document.createElement('span');
+				fieldLabel.textContent = field.label;
+				li.append(fieldLabel);
 				fieldsList.appendChild(li);
 			});
 			bodyContainer.appendChild(fieldsList);

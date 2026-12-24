@@ -335,7 +335,13 @@ const getFormControl = (label, inputOpts, help = null) => {
 
 	const labelNode = document.createElement('label');
 	labelNode.classList.add('form-control__label');
-	labelNode.innerHTML = label;
+
+	if (Array.isArray(label)) {
+		labelNode.append(...label);
+	} else {
+		labelNode.textContent = label;
+	}
+
 	labelNode.setAttribute('for', id);
 	container.appendChild(labelNode);
 

@@ -271,11 +271,33 @@ const generateCustomEndpoint = (e, uri, defaultErrors) => {
 		}
 	}
 
+	let body = e.body;
+	let multipart;
+	let multipartFields;
+	let defaultBody;
+
+	if (body?.multipart) {
+		multipart = true;
+		multipartFields = body?.fields ?? [];
+		body = null;
+	} else if (typeof body?.schema === 'object' && body.schema !== null) {
+		defaultBody = body.defaultValue;
+		body = body.schema;
+		multipart = false;
+		multipartFields = [];
+	} else {
+		multipart = false;
+		multipartFields = [];
+	}
+
 	return {
 		method: e.method,
 		description: e.description,
 		name: e.name,
-		body: e.body,
+		body: body,
+		multipart: multipart,
+		multipartFields: multipartFields,
+		defaultBody: defaultBody,
 		responses: resolveResponses(e.responses ?? [], defaultErrors),
 		tokenRequired,
 		uri: `${uri}${e.uri}`,
