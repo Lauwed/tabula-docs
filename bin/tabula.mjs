@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createServer } from 'node:http';
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
 import { cp, mkdir, readdir } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -415,7 +415,14 @@ function cmdServe(dir, port) {
 	}
 
 	const server = createServer((req, res) => {
-		let pathname = decodeURIComponent(req.url.split('?')[0]);
+		let pathname;
+		try {
+			pathname = decodeURIComponent(req.url.split('?')[0]);
+		} catch {
+			res.writeHead(400);
+			res.end('Bad request');
+			return;
+		}
 		if (pathname === '/') pathname = '/index.html';
 
 		const filePath = join(root, pathname);
@@ -427,7 +434,7 @@ function cmdServe(dir, port) {
 			return;
 		}
 
-		if (!existsSync(filePath)) {
+		if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
 			res.writeHead(404, { 'Content-Type': 'text/plain' });
 			res.end(`404 — Not found: ${pathname}`);
 			return;
