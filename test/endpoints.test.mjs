@@ -7,6 +7,8 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 // ─── Pure helpers copied verbatim from endpoints.js ───────────────────────────
 // (These functions have no DOM or global dependencies.)
@@ -167,4 +169,107 @@ describe('isNewer (version comparison)', () => {
 	it('handles single-digit strings', () => assert.ok(isNewer('0.0.0', '0.0.1')));
 	it('handles non-numeric segments gracefully (treated as 0)', () =>
 		assert.ok(!isNewer('1.0.0', '1.0.x')));
+});
+
+const endpointsCode = readFileSync(
+	new URL("../src/assets/scripts/endpoints.js", import.meta.url),
+	'utf-8'
+);
+
+const generateCustomEndpoint = vm.runInThisContext(
+	`${endpointsCode};generateCustomEndpoint`
+);
+
+describe('generate custom endpoints', () => {
+	it('handles a missing body', () => {
+		const input = {
+			method: 'POST',
+			uri: '/x'
+		}
+
+		const result = generateCustomEndpoint(input, '/posts', []);
+
+		assert.equal(result.multipart, false);
+    	assert.equal(result.body, undefined);
+	});
+
+	it('keeps a flat body', () => {
+		const body = { email: { type: 'string' } };
+		const input = {
+			method: 'POST',
+			uri: '/x',
+			body,
+		};
+
+		const result = generateCustomEndpoint(input, '/posts', []);
+
+		assert.deepStrictEqual(result.body, body);
+		assert.deepEqual(result.multipart, false);
+	});
+
+	it('unpacks a wrapper body', () => {
+		const schema = { email: { type: 'string' } };
+		const input = {
+			method: 'POST',
+			uri: '/x',
+			body: {
+				schema,
+				defaultValue: '{}',
+			},
+		};
+
+		const result = generateCustomEndpoint(input, '/posts', []);
+
+		assert.deepStrictEqual(result.body, schema);
+		assert.deepStrictEqual(result.defaultBody, '{}');
+	});
+
+	it('unpacks a multipart body', () => {
+		const fields = [{name: 'file', type: 'file'}];
+		const input = {
+			method: 'POST',
+			uri: '/x',
+			body: {
+				multipart: true,
+				fields:  fields,
+			},
+		};
+		
+		const result = generateCustomEndpoint(input, '/posts', []);
+
+		assert.strictEqual(result.multipart, true);
+		assert.strictEqual(result.body, null);
+		assert.deepEqual(result.multipartFields, fields);
+	});
+
+	it('defaults multipartFields to an empty array when fields are missing', () => {
+		const input = {
+			method: 'POST',
+			uri: '/x',
+			body: {
+				multipart: true,
+			},
+		};
+
+		const result = generateCustomEndpoint(input, '/posts', []);
+
+		assert.strictEqual(result.multipart, true);
+		assert.strictEqual(result.body, null);
+		assert.deepStrictEqual(result.multipartFields, []);
+	});
+
+	it('treats null schema as a non-wrapper body', () => {
+		const body = { schema: null };
+		const input = {
+			method: 'POST',
+			uri: '/x',
+			body,
+		};
+
+		const result = generateCustomEndpoint(input, '/posts', []);
+
+		assert.strictEqual(result.multipart, false);
+		assert.deepStrictEqual(result.body, body);
+		assert.strictEqual(result.defaultBody, undefined);
+	});
 });
