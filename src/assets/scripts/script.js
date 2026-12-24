@@ -309,7 +309,7 @@ const buildFullURI = (uri, uriParameters, queryParameters, fetchContainer) => {
 			} else inputValue = input.value;
 
 			const paramRegex = new RegExp(`${parameter.parameter}`);
-			updatedURI = updatedURI.replace(paramRegex, inputValue);
+			updatedURI = updatedURI.replace(paramRegex, encodeURIComponent(inputValue));
 		});
 	}
 
@@ -332,7 +332,7 @@ const buildFullURI = (uri, uriParameters, queryParameters, fetchContainer) => {
 				inputValue !== null &&
 				inputValue !== 'null'
 			) {
-				queryParts.push(`${parameter.name}=${inputValue}`);
+				queryParts.push(`${parameter.name}=${encodeURIComponent(inputValue)}`);
 			}
 		});
 
